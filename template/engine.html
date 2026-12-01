@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Coloring Engine Template</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #2b2a4a;
+      --ink-soft: #5a587a;
+      --paper: #fffdf8;
+      --bg1: #fff4dc;
+      --bg2: #cce9ff;
+      --card: #ffffff;
+      --accent: #ff7ab6;
+      --shadow: 0 16px 40px rgba(62, 48, 110, 0.14);
+      --swatch-size: 56px;
+      --ui-radius: 22px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(1200px 700px at 15% -10%, #ffe7a8 0%, transparent 55%),
+        radial-gradient(1000px 600px at 110% 10%, #d4f0ff 0%, transparent 50%),
+        linear-gradient(180deg, var(--bg1) 0%, #f7fbff 42%, var(--bg2) 100%);
+      color: var(--ink);
+      font-family: "Fredoka", "Trebuchet MS", "Avenir Next", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      min-height: 100dvh;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      min-width: 0;
+    }
+
+    .title-block { min-width: 0; flex: 1; }
+
+    .title-block h1 {
+      font-size: clamp(1.2rem, 4.4vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .title-block p {
+      color: var(--ink-soft);
+      font-size: 0.88rem;
+      font-weight: 500;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    .pills {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      background: rgba(255, 255, 255, 0.82);
+      border: 2px solid rgba(43, 42, 74, 0.08);
+      box-shadow: 0 4px 12px rgba(43, 42, 74, 0.06);
+      transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .pill .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #c5c3d6;
+      flex-shrink: 0;
+    }
+
+    .pill.is-inside {
+      background: #e8fff4;
+      border-color: #6fe3ad;
+      color: #0d7a4d;
+    }
+
+    .pill.is-inside .dot {
+      background: #19c37d;
+      animation: pulseDot 1.1s ease-out infinite;
+    }
+
+    .pill.is-outside {
+      background: #fff6f2;
+      border-color: #ffd0c2;
+      color: #a14a32;
+    }
+
+    .pill.is-outside .dot { background: #ff8a6b; }
+
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(25, 195, 125, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(25, 195, 125, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(25, 195, 125, 0); }
+    }
+
+    .coverage {
+      min-width: 128px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .coverage-bar {
+      flex: 1;
+      height: 8px;
+      min-width: 56px;
+      border-radius: 999px;
+      background: rgba(43, 42, 74, 0.1);
+      overflow: hidden;
+    }
+
+    .coverage-bar > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #ffc43d, #ff7ab6);
+      transition: width 200ms ease;
+    }
+
+    .coverage.is-complete {
+      background: #fff3c4;
+      border-color: #ffd56a;
+      color: #8a5a00;
+    }
+
+    .stage-shell {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      background: var(--card);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage {
+      position: relative;
+      width: min(100%, calc(100dvh - 270px), 640px);
+      aspect-ratio: 1 / 1;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+
+    .stage canvas,
+    .stage svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .stage svg { overflow: visible; shape-rendering: geometricPrecision; }
+
+    .stage.is-inside-hover .outline-active {
+      filter: drop-shadow(0 0 10px rgba(61, 169, 252, 0.45));
+    }
+
+    .badge-node {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 160ms ease;
+    }
+    .badge-node.is-active { transform: scale(1.12); }
+    .badge-node.is-active .badge-ring {
+      stroke-width: 4.5;
+      filter: url(#badgeHalo);
+    }
+    .swatch.is-hover {
+      transform: translateY(-2px) scale(1.08);
+      box-shadow:
+        0 0 0 4px #fff,
+        0 0 0 7px var(--ink),
+        0 6px 0 rgba(43, 42, 74, 0.12);
+    }
+
+    .yay {
+      position: absolute;
+      left: 50%;
+      top: 10%;
+      transform: translateX(-50%) scale(0.6);
+      opacity: 0;
+      pointer-events: none;
+      font-size: clamp(1.6rem, 6vw, 2.4rem);
+      font-weight: 700;
+      color: #ff7ab6;
+      text-shadow: 0 6px 0 rgba(255, 196, 61, 0.45);
+      z-index: 8;
+    }
+
+    .yay.show { animation: yayPop 1100ms ease-out forwards; }
+
+    @keyframes yayPop {
+      0% { opacity: 0; transform: translate(-50%, 18px) scale(0.5) rotate(-8deg); }
+      25% { opacity: 1; transform: translate(-50%, 0) scale(1.18) rotate(4deg); }
+      70% { opacity: 1; transform: translate(-50%, -8px) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(-50%, -36px) scale(0.9) rotate(0deg); }
+    }
+
+    .sparkle-layer, .confetti-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 7;
+    }
+
+    .spark {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      margin: -5px 0 0 -5px;
+      pointer-events: none;
+      border-radius: 1px;
+      background: #ffe07a;
+      box-shadow: 0 0 8px rgba(255, 224, 122, 0.9);
+      animation: sparkFly 0.7s ease-out forwards;
+    }
+
+    @keyframes sparkFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.4) rotate(0deg); }
+      70% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(120deg); }
+    }
+
+    .confetti-piece {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      width: 10px;
+      height: 14px;
+      margin: -5px 0 0 -5px;
+      border-radius: 2px;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .badge-node.pop { animation: badgePop 0.5s cubic-bezier(0.22, 1.4, 0.36, 1); transform-box: fill-box; transform-origin: center; }
+
+    @keyframes badgePop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.28); }
+      100% { transform: scale(1); }
+    }
+
+    .toolbar {
+      flex-shrink: 0;
+      background: var(--card);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .swatches {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 8px 4px;
+    }
+
+    .swatch {
+      width: var(--swatch-size);
+      height: var(--swatch-size);
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 0 rgba(43, 42, 74, 0.12), inset 0 -4px 0 rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 120ms ease;
+      position: relative;
+      flex: 0 0 var(--swatch-size);
+    }
+
+    .swatch:active { transform: scale(0.92); }
+
+    .swatch[aria-pressed="true"] {
+      transform: translateY(-2px) scale(1.08);
+      box-shadow:
+        0 0 0 4px #fff,
+        0 0 0 7px var(--ink),
+        0 6px 0 rgba(43, 42, 74, 0.12);
+    }
+
+    .swatch:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    .swatch-num {
+      position: absolute;
+      right: -4px;
+      bottom: -4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 0 rgba(43, 42, 74, 0.18);
+      border: 2px solid var(--ink);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto auto;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: 16px;
+      min-height: 52px;
+      padding: 0 12px;
+      color: var(--ink);
+      background: #f3f0ff;
+      box-shadow: 0 3px 0 rgba(43, 42, 74, 0.12);
+      transition: transform 120ms ease, background 120ms ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(43, 42, 74, 0.12); }
+    .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+    .btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .btn-wiggle { background: #ffe07a; }
+    .btn-reset { background: #ffe4ea; }
+    .mode-icon { font-size: 1.05rem; line-height: 1; }
+
+    @media (max-width: 420px) {
+      :root { --swatch-size: 40px; }
+      .swatches { gap: 4px; padding: 6px 4px 4px; }
+      .actions { grid-template-columns: 1fr 1fr; }
+      .btn { min-height: 48px; font-size: 0.92rem; }
+      body { padding-left: 8px; padding-right: 8px; }
+      .swatch-num { width: 17px; height: 17px; font-size: 0.62rem; right: -3px; bottom: -3px; }
+      .title-block p { font-size: 0.8rem; }
+    }
+
+    @media (max-height: 760px) {
+      .app { gap: 8px; }
+      .stage-shell { padding: 8px; border-radius: 22px; }
+      .toolbar { padding: 8px 10px 10px; gap: 8px; border-radius: 22px; }
+      .btn { min-height: 46px; }
+      .stage { width: min(100%, calc(100dvh - 250px), 640px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pill .dot, .yay.show, .spark, .badge-node.pop { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-block">
+        <h1 id="appTitle">Color me!</h1>
+        <p id="appSubtitle">Paint each number its own color, then give it a wiggle.</p>
+      </div>
+      <div class="pills">
+        <div class="pill" id="statusPill" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="statusText">Ready to color</span>
+        </div>
+        <div class="pill coverage" id="coveragePill">
+          <div class="coverage-bar" aria-hidden="true"><span id="coverageBar"></span></div>
+          <span id="coverageText">0 of 0 colored</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="stage-shell">
+      <div class="stage" id="stage">
+        <!-- Canvases, outlines, badges, and decorative art are built from DESIGN. -->
+        <div class="sparkle-layer" id="sparkleLayer"></div>
+        <div class="confetti-layer" id="confettiLayer"></div>
+        <div class="yay" id="yay" aria-hidden="true">Yay!</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="swatches" id="swatches" role="listbox" aria-label="Colors"></div>
+      <div class="actions">
+        <button class="btn" id="brushBtn" type="button" aria-pressed="false">
+          <span class="mode-icon" aria-hidden="true">🖌️</span> Brush
+        </button>
+        <button class="btn" id="bucketBtn" type="button" aria-pressed="true">
+          <span class="mode-icon" aria-hidden="true">🪣</span> Fill
+        </button>
+        <button class="btn btn-wiggle" id="wiggleBtn" type="button">Wiggle!</button>
+        <button class="btn btn-reset" id="resetBtn" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script>
+  (function () {
+    "use strict";
+
+    /* ========================================================================
+     * DESIGN CONFIG — edit this block to swap in a new drawing.
+     * Everything below it is the reusable engine and should not need edits.
+     *
+     * Art must come from an approved reference image, or from Outline Artist
+     * as named, grouped, closed SVG paths. The same path `d` values feed the
+     * hit-test, coverage masks, paper fill, sticker halo, and outlines.
+     * Do not start art work without an approved reference.
+     * ======================================================================== */
+    var DESIGN = {
+      title: "Color the Flower!",
+      subtitle: "Paint each number its own color, then give it a wiggle.",
+      pageTitle: "Color the Flower — Coloring Engine Template",
+      ariaLabel: "Color-by-number drawing of a smiling flower with three numbered parts: petals, center, and leaves",
+      viewBox: "0 0 800 800",
+
+      /* One entry per paint-by-number. `badge` is the [x, y] center of the
+         number badge in viewBox units. Identical parts share one number and
+         one color; list each matching shape separately in `regions`. */
+      groups: [
+        { number: 1, name: "Petals", color: "#FF6B9A", badge: [400, 168] },
+        { number: 2, name: "Center", color: "#FFD166", badge: [400, 268] },
+        { number: 3, name: "Leaves", color: "#2ED573", badge: [292, 520] }
+      ],
+
+      /* Colorable shapes. Required: id, group, closed path `d`.
+         Optional: key, z (higher sits in front and punches the ones behind),
+         strokeWidth, paper, badge, origin. */
+      regions: [
+        { id: "petal-top",   group: 1, z: 2, d: "M425.20 316.00 C490.00 218.48 428.80 145.68 400.00 116.00 C371.20 145.68 310.00 218.48 374.80 316.00 Q400.00 352.00 425.20 316.00 Z" },
+        { id: "petal-right", group: 1, z: 2, d: "M419.20 348.26 C531.97 379.75 582.30 299.05 601.62 262.49 C564.50 244.27 476.35 208.56 403.63 300.33 Q377.17 335.42 419.20 348.26 Z" },
+        { id: "petal-se",    group: 1, z: 2, d: "M386.67 352.52 C391.56 469.50 483.87 492.43 524.61 499.51 C530.46 458.57 537.19 363.70 427.44 322.90 Q385.89 308.58 386.67 352.52 Z" },
+        { id: "petal-sw",    group: 1, z: 2, d: "M372.56 322.90 C262.81 363.70 269.54 458.57 275.39 499.51 C316.13 492.43 408.44 469.50 413.33 352.52 Q414.11 308.58 372.56 322.90 Z" },
+        { id: "petal-left",  group: 1, z: 2, d: "M396.37 300.33 C323.65 208.56 235.50 244.27 198.38 262.49 C217.70 299.05 268.03 379.75 380.80 348.26 Q422.83 335.42 396.37 300.33 Z" },
+        { id: "center",      group: 2, z: 5, d: "M488.00 328.00 A88.00 88.00 0 1 1 312.00 328.00 A88.00 88.00 0 1 1 488.00 328.00 Z" },
+        { id: "leaf-left",   group: 3, z: 1, d: "M372.00 560.00 C332.33 465.51 257.71 468.96 224.78 475.00 C236.01 506.54 270.33 572.89 372.00 560.00 Z" },
+        { id: "leaf-right",  group: 3, z: 1, d: "M428.00 575.00 C524.30 603.80 569.37 545.89 585.87 517.54 C555.01 506.43 483.26 491.04 428.00 575.00 Z" }
+      ],
+
+      /* Non-colorable art. `defs` and `background` sit behind the paint
+         layers; `foreground` sits in front (faces, shines, extra outlines).
+         These are raw SVG markup, not colorable regions. */
+      decorative: {
+        defs: `            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#eef6ff" />
+              <stop offset="58%" stop-color="#fff8ea" />
+              <stop offset="100%" stop-color="#f3e6c8" />
+            </linearGradient>
+            <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#5a4a8a" flood-opacity="0.14" />
+            </filter>
+            <filter id="badgeHalo" x="-40%" y="-40%" width="180%" height="180%">
+              <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#ffffff" flood-opacity="0.95" />
+            </filter>
+            <filter id="groundBlur" x="-40%" y="-80%" width="180%" height="260%">
+              <feGaussianBlur stdDeviation="10" />
+            </filter>`,
+        background: `            <rect width="800" height="800" fill="url(#skyGrad)" />
+            <ellipse cx="400" cy="710" rx="220" ry="22" fill="#c4a97c" opacity="0.28" filter="url(#groundBlur)" />
+            <ellipse cx="400" cy="704" rx="170" ry="14" fill="#b89a72" opacity="0.2" filter="url(#groundBlur)" />
+            <path d="M388 414 C 384 520 386 620 392 710 L 408 710 C 414 620 416 520 412 414 Z" fill="#6fbe74" stroke="#2b2a4a" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" filter="url(#softShadow)" />`,
+        foreground: `            <g class="decor" pointer-events="none" fill="none" stroke="#2b2a4a" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="372" cy="314" rx="16" ry="20" fill="#ffffff" stroke-width="6" />
+              <ellipse cx="428" cy="314" rx="16" ry="20" fill="#ffffff" stroke-width="6" />
+              <circle cx="375" cy="318" r="8" fill="#2b2a4a" stroke="none" />
+              <circle cx="431" cy="318" r="8" fill="#2b2a4a" stroke="none" />
+              <circle cx="370" cy="310" r="3.2" fill="#ffffff" stroke="none" />
+              <circle cx="426" cy="310" r="3.2" fill="#ffffff" stroke="none" />
+              <path d="M372 350 Q400 382 428 350" stroke-width="7" />
+              <path d="M348 344 Q352 352 360 350" stroke-width="4" opacity="0.35" />
+              <path d="M452 344 Q448 352 440 350" stroke-width="4" opacity="0.35" />
+            </g>`
+      }
+    };
+
+    /* ========================================================================
+     * ENGINE — do not edit this section for a new design.
+     * ======================================================================== */
+
+    var VIEW_W = 800;
+    var VIEW_H = 800;
+    var VIEW = 800;
+    var COLORS = [];
+    var GROUP_COUNT = 0;
+    var REGION_DEFS = [];
+
+    var DEFAULT_DEFS =
+      '<linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#eef6ff" />' +
+        '<stop offset="58%" stop-color="#fff8ea" />' +
+        '<stop offset="100%" stop-color="#f3e6c8" />' +
+      '</linearGradient>' +
+      '<filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">' +
+        '<feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#5a4a8a" flood-opacity="0.14" />' +
+      '</filter>' +
+      '<filter id="badgeHalo" x="-40%" y="-40%" width="180%" height="180%">' +
+        '<feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#ffffff" flood-opacity="0.95" />' +
+      '</filter>' +
+      '<filter id="groundBlur" x="-40%" y="-80%" width="180%" height="260%">' +
+        '<feGaussianBlur stdDeviation="10" />' +
+      '</filter>';
+
+    function parseViewBox(vb) {
+      var p = String(vb || "0 0 800 800").trim().split(/[\s,]+/).map(Number);
+      return { x: p[0] || 0, y: p[1] || 0, w: p[2] || 800, h: p[3] || 800 };
+    }
+
+    function closePathD(d) {
+      d = String(d || "").trim();
+      if (!d) return d;
+      if (!/[Zz]\s*$/.test(d)) d += " Z";
+      return d;
+    }
+
+    function lightenHex(hex, t) {
+      var h = String(hex || "#ffffff").replace("#", "");
+      if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+      var r = parseInt(h.slice(0, 2), 16) || 0;
+      var g = parseInt(h.slice(2, 4), 16) || 0;
+      var b = parseInt(h.slice(4, 6), 16) || 0;
+      var mix = function (c) { return Math.round(c + (255 - c) * t); };
+      var to = function (c) { var s = mix(c).toString(16); return s.length === 1 ? "0" + s : s; };
+      return "#" + to(r) + to(g) + to(b);
+    }
+
+    function svgEl(name, attrs) {
+      var el = document.createElementNS("http://www.w3.org/2000/svg", name);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          if (attrs[k] != null && attrs[k] !== false) el.setAttribute(k, String(attrs[k]));
+        });
+      }
+      return el;
+    }
+
+    function applyDesign() {
+      var design = DESIGN;
+      var vb = parseViewBox(design.viewBox);
+      VIEW_W = vb.w;
+      VIEW_H = vb.h;
+      VIEW = VIEW_W;
+
+      document.title = design.pageTitle || design.title || "Coloring Engine";
+      var h1 = document.getElementById("appTitle");
+      var sub = document.getElementById("appSubtitle");
+      if (h1) h1.textContent = design.title || "Color me!";
+      if (sub) sub.textContent = design.subtitle || "";
+
+      var groups = (design.groups || []).slice().sort(function (a, b) {
+        return Number(a.number) - Number(b.number);
+      });
+      GROUP_COUNT = groups.length;
+      COLORS = groups.map(function (g) {
+        return {
+          group: Number(g.number),
+          hint: Number(g.number),
+          name: g.name,
+          hex: g.color,
+          badge: g.badge
+        };
+      });
+
+      var groupByN = {};
+      groups.forEach(function (g) { groupByN[Number(g.number)] = g; });
+
+      REGION_DEFS = (design.regions || []).map(function (raw, index) {
+        var g = groupByN[raw.group] || { number: raw.group, name: "Part", color: "#888888", badge: [0, 0] };
+        var id = raw.id != null ? raw.id : (index + 1);
+        var key = raw.key || String(id);
+        var badge = raw.badge || g.badge || [0, 0];
+        return {
+          id: id,
+          key: key,
+          group: Number(raw.group),
+          name: raw.name || g.name,
+          short: raw.short || g.name,
+          groupName: g.name,
+          canvasId: "paint-" + key,
+          badge: badge,
+          origin: raw.origin || badge,
+          z: raw.z != null ? raw.z : (index + 1),
+          d: closePathD(raw.d),
+          strokeWidth: raw.strokeWidth || g.strokeWidth || 12,
+          paper: raw.paper || g.paper || lightenHex(g.color || "#ffffff", 0.88)
+        };
+      });
+
+      buildStageArt(design, vb, groups);
+    }
+
+    function buildStageArt(design, vb, groups) {
+      var stageEl = document.getElementById("stage");
+      var sparkle = document.getElementById("sparkleLayer");
+      if (!stageEl) return;
+      stageEl.style.aspectRatio = vb.w + " / " + vb.h;
+      var vbStr = [vb.x, vb.y, vb.w, vb.h].join(" ");
+      var aria = design.ariaLabel || design.title || "Color-by-number drawing";
+      var decorative = design.decorative || {};
+
+      function insert(node) {
+        if (sparkle) stageEl.insertBefore(node, sparkle);
+        else stageEl.appendChild(node);
+      }
+
+      var back = svgEl("svg", { viewBox: vbStr, "aria-hidden": "true" });
+      var defs = svgEl("defs");
+      defs.innerHTML = decorative.defs || DEFAULT_DEFS;
+      back.appendChild(defs);
+
+      var bg = svgEl("g", { "class": "design-bg", "pointer-events": "none" });
+      bg.innerHTML = decorative.background || (
+        '<rect width="' + vb.w + '" height="' + vb.h + '" fill="url(#skyGrad)" />'
+      );
+      back.appendChild(bg);
+
+      var halo = svgEl("g", {
+        "class": "sticker-halo",
+        fill: "none",
+        stroke: "#ffffff",
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round",
+        opacity: "0.95",
+        "pointer-events": "none"
+      });
+      REGION_DEFS.forEach(function (def) {
+        halo.appendChild(svgEl("path", {
+          d: def.d,
+          "stroke-width": String(Math.max(18, (def.strokeWidth || 12) + 12))
+        }));
+      });
+      back.appendChild(halo);
+
+      var paper = svgEl("g", { "class": "paper-fills", "pointer-events": "none" });
+      REGION_DEFS.forEach(function (def) {
+        paper.appendChild(svgEl("path", { "class": "paper", d: def.d, fill: def.paper }));
+      });
+      back.appendChild(paper);
+      insert(back);
+
+      REGION_DEFS.slice().sort(function (a, b) { return a.z - b.z; }).forEach(function (def) {
+        var canvas = document.createElement("canvas");
+        canvas.id = def.canvasId;
+        canvas.className = "paint-layer";
+        canvas.setAttribute("data-group", String(def.group));
+        canvas.setAttribute("data-key", def.key);
+        insert(canvas);
+      });
+
+      var front = svgEl("svg", { viewBox: vbStr, role: "img", "aria-label": aria });
+      var outlines = svgEl("g", {
+        "class": "outlines",
+        fill: "none",
+        stroke: "#2b2a4a",
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round"
+      });
+      REGION_DEFS.forEach(function (def) {
+        outlines.appendChild(svgEl("path", {
+          "class": "outline",
+          "data-group": String(def.group),
+          d: def.d,
+          "stroke-width": String(def.strokeWidth || 12)
+        }));
+      });
+      front.appendChild(outlines);
+
+      if (decorative.foreground) {
+        var fg = svgEl("g", { "class": "design-fg", "pointer-events": "none" });
+        fg.innerHTML = decorative.foreground;
+        front.appendChild(fg);
+      }
+
+      var badges = svgEl("g", { id: "badges", "pointer-events": "none" });
+      groups.forEach(function (g) {
+        var pos = g.badge || [0, 0];
+        var node = svgEl("g", {
+          "class": "badge-node",
+          "data-group": String(g.number),
+          transform: "translate(" + pos[0] + " " + pos[1] + ")"
+        });
+        node.appendChild(svgEl("circle", { r: "26", fill: "#fff", opacity: "0.55" }));
+        node.appendChild(svgEl("circle", {
+          "class": "badge-ring",
+          r: "20",
+          fill: "#fff",
+          stroke: "#2b2a4a",
+          "stroke-width": "3.5",
+          filter: "url(#badgeHalo)"
+        }));
+        var text = svgEl("text", {
+          x: "0",
+          y: "1",
+          "text-anchor": "middle",
+          "dominant-baseline": "middle",
+          "font-family": "Fredoka, Trebuchet MS, sans-serif",
+          "font-size": "22",
+          "font-weight": "700",
+          fill: "#2b2a4a"
+        });
+        text.textContent = String(g.number);
+        node.appendChild(text);
+        node.appendChild(svgEl("circle", {
+          "class": "badge-dot",
+          cx: "16",
+          cy: "-16",
+          r: "7.5",
+          fill: "#ccc",
+          stroke: "#ffffff",
+          "stroke-width": "2.5"
+        }));
+        badges.appendChild(node);
+      });
+      front.appendChild(badges);
+      insert(front);
+    }
+
+    applyDesign();
+
+    function colorForGroup(g) {
+      for (var i = 0; i < COLORS.length; i++) {
+        if (COLORS[i].group === g) return COLORS[i].hex;
+      }
+      return COLORS[0] ? COLORS[0].hex : "#888888";
+    }
+
+    function colorEntry(g) {
+      for (var i = 0; i < COLORS.length; i++) {
+        if (COLORS[i].group === g) return COLORS[i];
+      }
+      return COLORS[0] || { group: g, name: "Color", hex: "#888888" };
+    }
+
+    var BRUSH_BASE = 44;
+    var BRUSH_WIDTH = BRUSH_BASE;
+    var BRUSH_SOFT = 1.22;
+    var BRUSH_SOFT_ALPHA = 0.28;
+    var TAP_MOVE = 10;
+    var TAP_MS = 280;
+    var DRAW_MOVE = 3;
+    var COVERAGE_SIZE = 200;
+    var AUTO_FILL_AT = 0.68;
+
+    var stage = document.getElementById("stage");
+    var statusPill = document.getElementById("statusPill");
+    var statusText = document.getElementById("statusText");
+    var coveragePill = document.getElementById("coveragePill");
+    var coverageBar = document.getElementById("coverageBar");
+    var coverageText = document.getElementById("coverageText");
+    var brushBtn = document.getElementById("brushBtn");
+    var bucketBtn = document.getElementById("bucketBtn");
+    var wiggleBtn = document.getElementById("wiggleBtn");
+    var resetBtn = document.getElementById("resetBtn");
+    var yay = document.getElementById("yay");
+    var swatchesEl = document.getElementById("swatches");
+    var sparkleLayer = document.getElementById("sparkleLayer");
+    var confettiLayer = document.getElementById("confettiLayer");
+
+    var hitCanvas = document.createElement("canvas");
+    hitCanvas.width = VIEW_W;
+    hitCanvas.height = VIEW_H;
+    var hitCtx = hitCanvas.getContext("2d");
+
+    var dpr = 1;
+    var color = COLORS[0].hex;
+    var mode = "bucket";
+    var pointerId = null;
+    var drawing = false;
+    var strokeLive = false;
+    var lockedRegion = null;
+    var lastX = 0;
+    var lastY = 0;
+    var brushHasMid = false;
+    var brushMidX = 0;
+    var brushMidY = 0;
+    var lastBrushW = BRUSH_BASE;
+    var lastBrushT = 0;
+    var lastInside = false;
+    var downX = 0;
+    var downY = 0;
+    var downT = 0;
+    var downRegion = null;
+    var maxMove = 0;
+    var celebrated = false;
+    var celebrating = false;
+    var coloredCount = 0;
+    var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var wiggleTween = null;
+    var hoverRegion = null;
+
+    var regions = REGION_DEFS.map(function (def) {
+      var canvas = document.getElementById(def.canvasId);
+      var r = {
+        id: def.id,
+        key: def.key,
+        group: def.group,
+        groupName: def.groupName,
+        name: def.name,
+        short: def.short,
+        d: def.d,
+        badge: def.badge,
+        origin: def.origin,
+        z: def.z,
+        canvas: canvas,
+        ctx: canvas.getContext("2d", { willReadFrequently: true }),
+        path: new Path2D(def.d),
+        maskCanvas: document.createElement("canvas"),
+        maskCtx: null,
+        maskData: null,
+        totalInside: 0,
+        coverage: 0,
+        filled: false,
+        fillColor: null,
+        autoFilled: false,
+        filling: false,
+        hardenRaf: 0,
+        fillRaf: 0
+      };
+      r.maskCanvas.width = COVERAGE_SIZE;
+      r.maskCanvas.height = COVERAGE_SIZE;
+      r.maskCtx = r.maskCanvas.getContext("2d", { willReadFrequently: true });
+      return r;
+    });
+
+    regions.sort(function (a, b) { return a.id - b.id; });
+    var byZFront = regions.slice().sort(function (a, b) { return b.z - a.z; });
+
+    function byId(id) {
+      for (var i = 0; i < regions.length; i++) if (regions[i].id === id) return regions[i];
+      return null;
+    }
+
+    function byKey(key) {
+      for (var i = 0; i < regions.length; i++) if (regions[i].key === key) return regions[i];
+      return null;
+    }
+
+    function groupMembers(g) {
+      return regions.filter(function (r) { return r.group === g; });
+    }
+
+    function isGroupFilled(g) {
+      var members = groupMembers(g);
+      return members.length > 0 && members.every(function (r) { return r.filled || r.coverage >= AUTO_FILL_AT; });
+    }
+
+    function frontRegions(r) {
+      return byZFront.filter(function (front) { return front.z > r.z; });
+    }
+
+    function punchFront(ctx, r) {
+      var fronts = frontRegions(r);
+      if (!fronts.length) return;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "#000";
+      fronts.forEach(function (front) { ctx.fill(front.path); });
+      ctx.restore();
+    }
+
+    function currentDpr() {
+      return Math.max(1, Math.min(window.devicePixelRatio || 1, 3));
+    }
+
+    function setupMasks() {
+      regions.forEach(function (r) {
+        var ctx = r.maskCtx;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, COVERAGE_SIZE, COVERAGE_SIZE);
+        ctx.setTransform(COVERAGE_SIZE / VIEW_W, 0, 0, COVERAGE_SIZE / VIEW_H, 0, 0);
+        ctx.fillStyle = "#fff";
+        ctx.fill(r.path);
+        ctx.globalCompositeOperation = "destination-out";
+        frontRegions(r).forEach(function (front) { ctx.fill(front.path); });
+        ctx.globalCompositeOperation = "source-over";
+        r.maskData = ctx.getImageData(0, 0, COVERAGE_SIZE, COVERAGE_SIZE).data;
+        r.totalInside = 0;
+        for (var i = 3; i < r.maskData.length; i += 4) {
+          if (r.maskData[i] > 128) r.totalInside++;
+        }
+      });
+    }
+
+    function resizeCanvases() {
+      dpr = currentDpr();
+      var pxW = Math.round(VIEW_W * dpr);
+      var pxH = Math.round(VIEW_H * dpr);
+      regions.forEach(function (r) {
+        var bits = null;
+        if (r.canvas.width && r.canvas.height) {
+          bits = document.createElement("canvas");
+          bits.width = r.canvas.width;
+          bits.height = r.canvas.height;
+          bits.getContext("2d").drawImage(r.canvas, 0, 0);
+        }
+        r.canvas.width = pxW;
+        r.canvas.height = pxH;
+        r.ctx.imageSmoothingEnabled = true;
+        if ("imageSmoothingQuality" in r.ctx) r.ctx.imageSmoothingQuality = "high";
+        r.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (bits) {
+          r.ctx.save();
+          r.ctx.setTransform(1, 0, 0, 1, 0, 0);
+          r.ctx.drawImage(bits, 0, 0, pxW, pxH);
+          r.ctx.restore();
+        }
+      });
+    }
+
+    function eventToLocal(e) {
+      var rect = stage.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (VIEW_W / rect.width),
+        y: (e.clientY - rect.top) * (VIEW_H / rect.height)
+      };
+    }
+
+    function hitRegion(x, y) {
+      for (var i = 0; i < byZFront.length; i++) {
+        if (hitCtx.isPointInPath(byZFront[i].path, x, y)) return byZFront[i];
+      }
+      return null;
+    }
+
+    function isOwned(r, x, y) {
+      if (!hitCtx.isPointInPath(r.path, x, y)) return false;
+      var fronts = frontRegions(r);
+      for (var i = 0; i < fronts.length; i++) {
+        if (hitCtx.isPointInPath(fronts[i].path, x, y)) return false;
+      }
+      return true;
+    }
+
+    function setStatus(region, hovering) {
+      statusPill.classList.toggle("is-inside", !!region);
+      statusPill.classList.toggle("is-outside", hovering && !region);
+      stage.classList.toggle("is-inside-hover", !!region);
+      hoverRegion = region;
+      document.querySelectorAll(".outline").forEach(function (el) {
+        var g = Number(el.getAttribute("data-group"));
+        el.classList.toggle("outline-active", !!(region && region.group === g));
+      });
+      document.querySelectorAll(".badge-node").forEach(function (el) {
+        var g = Number(el.getAttribute("data-group"));
+        el.classList.toggle("is-active", !!(region && region.group === g));
+      });
+      document.querySelectorAll(".swatch").forEach(function (el) {
+        var g = Number(el.getAttribute("data-group"));
+        el.classList.toggle("is-hover", !!(region && region.group === g));
+      });
+      if (!hovering) {
+        statusText.textContent = "Ready to color";
+        statusPill.classList.remove("is-inside", "is-outside");
+        stage.classList.remove("is-inside-hover");
+        return;
+      }
+      statusText.textContent = region
+        ? ("Section " + region.group + " · " + region.groupName)
+        : "Outside shapes";
+    }
+
+    function hexToRgba(hex, a) {
+      var h = String(hex || "#000000").replace("#", "");
+      if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+      var r = parseInt(h.slice(0, 2), 16);
+      var g = parseInt(h.slice(2, 4), 16);
+      var b = parseInt(h.slice(4, 6), 16);
+      return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+    }
+
+    function prepareStrokeCtx(ctx, width) {
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = width || BRUSH_WIDTH;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.imageSmoothingEnabled = true;
+      if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
+    }
+
+    function adaptiveBrushWidth(e, x, y) {
+      var px = BRUSH_BASE * dpr;
+      px = Math.max(36, Math.round(px));
+      var w = px / dpr;
+      if (e && e.pointerType === "pen" && typeof e.pressure === "number" && e.pressure > 0) {
+        w *= 0.9 + 0.22 * Math.max(0.15, Math.min(1, e.pressure));
+      } else if (lastBrushT) {
+        var ts = (e && e.timeStamp) ? e.timeStamp : performance.now();
+        var dt = Math.max(8, ts - lastBrushT);
+        var speed = Math.hypot(x - lastX, y - lastY) / dt;
+        var t = Math.max(0, Math.min(1, speed / 1.35));
+        w *= 1.05 - 0.12 * t;
+      }
+      return w;
+    }
+
+    function paintBrushSegment(ctx, x0, y0, cx, cy, x1, y1, width, useQuad) {
+      function strokeOnce(w, style) {
+        ctx.strokeStyle = style;
+        ctx.fillStyle = style;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        if (useQuad) {
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(cx, cy, x1, y1);
+        } else {
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+        }
+        ctx.stroke();
+      }
+      strokeOnce(width * BRUSH_SOFT, hexToRgba(color, BRUSH_SOFT_ALPHA));
+      strokeOnce(width, color);
+    }
+
+    function hardenClip(r) {
+      var ctx = r.ctx;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.fillStyle = "#000";
+      ctx.fill(r.path);
+      ctx.restore();
+      punchFront(ctx, r);
+    }
+
+    function scheduleHarden(r) {
+      if (r.hardenRaf) return;
+      r.hardenRaf = requestAnimationFrame(function () {
+        r.hardenRaf = 0;
+        hardenClip(r);
+      });
+    }
+
+    function withStrokeClip(r, fn, width) {
+      var ctx = r.ctx;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.beginPath();
+      ctx.clip(r.path);
+      prepareStrokeCtx(ctx, width);
+      fn(ctx);
+      ctx.restore();
+      scheduleHarden(r);
+    }
+
+    function withFillClip(r, fn) {
+      var ctx = r.ctx;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.beginPath();
+      ctx.clip(r.path);
+      fn(ctx);
+      ctx.restore();
+      hardenClip(r);
+    }
+
+    function stampCap(ctx, x, y, width) {
+      ctx.globalAlpha = BRUSH_SOFT_ALPHA;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, (width * BRUSH_SOFT) / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, width / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function beginStroke(r, x, y, width) {
+      if (r) color = colorForGroup(r.group);
+      var w = width || BRUSH_BASE;
+      strokeLive = true;
+      lastX = x;
+      lastY = y;
+      lastBrushW = w;
+      brushHasMid = false;
+      brushMidX = x;
+      brushMidY = y;
+      withStrokeClip(r, function (ctx) {
+        stampCap(ctx, x, y, w);
+      }, w);
+    }
+
+    function extendStrokeSimple(r, x0, y0, x1, y1, w) {
+      var mx = (x0 + x1) / 2;
+      var my = (y0 + y1) / 2;
+      withStrokeClip(r, function (ctx) {
+        if (!brushHasMid) {
+          paintBrushSegment(ctx, x0, y0, 0, 0, mx, my, w, false);
+        } else {
+          paintBrushSegment(ctx, brushMidX, brushMidY, x0, y0, mx, my, w, true);
+        }
+      }, w);
+      brushMidX = mx;
+      brushMidY = my;
+      brushHasMid = true;
+    }
+
+    function extendStroke(r, x0, y0, x1, y1, width) {
+      if (r) color = colorForGroup(r.group);
+      var w = width || lastBrushW || BRUSH_BASE;
+      var dist = Math.hypot(x1 - x0, y1 - y0);
+      var maxStep = Math.max(6, w * 0.45);
+      if (dist > maxStep * 1.8) {
+        var n = Math.ceil(dist / maxStep);
+        var px = x0;
+        var py = y0;
+        for (var i = 1; i <= n; i++) {
+          var t = i / n;
+          var qx = x0 + (x1 - x0) * t;
+          var qy = y0 + (y1 - y0) * t;
+          extendStrokeSimple(r, px, py, qx, qy, w);
+          px = qx;
+          py = qy;
+        }
+        lastBrushW = w;
+        return;
+      }
+      extendStrokeSimple(r, x0, y0, x1, y1, w);
+      lastBrushW = w;
+    }
+
+    function finishStroke(r, x, y, width) {
+      if (!strokeLive || !r) return;
+      color = colorForGroup(r.group);
+      var w = width || lastBrushW || BRUSH_BASE;
+      if (brushHasMid) {
+        withStrokeClip(r, function (ctx) {
+          paintBrushSegment(ctx, brushMidX, brushMidY, 0, 0, x, y, w, false);
+          stampCap(ctx, x, y, w);
+        }, w);
+      }
+      brushHasMid = false;
+    }
+
+    function computeCoverage(r) {
+      var sample = document.createElement("canvas");
+      sample.width = COVERAGE_SIZE;
+      sample.height = COVERAGE_SIZE;
+      var sctx = sample.getContext("2d", { willReadFrequently: true });
+      sctx.drawImage(r.canvas, 0, 0, COVERAGE_SIZE, COVERAGE_SIZE);
+      var data = sctx.getImageData(0, 0, COVERAGE_SIZE, COVERAGE_SIZE).data;
+      var painted = 0;
+      for (var i = 0; i < data.length; i += 4) {
+        if (r.maskData[i + 3] > 128 && data[i + 3] > 32) painted++;
+      }
+      return r.totalInside ? painted / r.totalInside : 0;
+    }
+
+    var coverageRaf = 0;
+    function scheduleCoverage(triggerAuto, region) {
+      if (coverageRaf) return;
+      coverageRaf = requestAnimationFrame(function () {
+        coverageRaf = 0;
+        if (region) updateRegionCoverage(region, triggerAuto);
+        else regions.forEach(function (r) { updateRegionCoverage(r, false); });
+        updateProgress();
+      });
+    }
+
+    function updateRegionCoverage(r, triggerAuto) {
+      r.coverage = computeCoverage(r);
+      if (triggerAuto && !r.autoFilled && !r.filling && !r.filled && r.coverage >= AUTO_FILL_AT && r.coverage < 0.999) {
+        fillGroup(r.group, null, false, r);
+      }
+    }
+
+    function updateProgress() {
+      coloredCount = 0;
+      for (var g = 1; g <= GROUP_COUNT; g++) {
+        if (isGroupFilled(g)) coloredCount++;
+      }
+      var pct = (coloredCount / GROUP_COUNT) * 100;
+      coverageBar.style.width = pct + "%";
+      coverageText.textContent = coloredCount + " of " + GROUP_COUNT + " colored";
+      coveragePill.classList.toggle("is-complete", coloredCount >= GROUP_COUNT);
+      if (coloredCount >= GROUP_COUNT && !celebrated) {
+        celebrated = true;
+        celebrateAll();
+      }
+    }
+
+    function solidFill(r, hex) {
+      var fillColor = colorForGroup(r.group);
+      r.fillColor = fillColor;
+      withFillClip(r, function (ctx) {
+        ctx.fillStyle = fillColor;
+        ctx.fill(r.path);
+      });
+      r.filled = true;
+      r.autoFilled = true;
+      r.coverage = 1;
+    }
+
+    function animateFill(r, originX, originY, fromAuto, done) {
+      if (r.filling) return;
+      r.filling = true;
+      var fillColor = colorForGroup(r.group);
+      r.fillColor = fillColor;
+      var start = performance.now();
+      var dur = reducedMotion ? 1 : 480;
+      var maxR = 900;
+
+      function frame(now) {
+        if (!r.filling) return;
+        var t = Math.max(0, Math.min(1, (now - start) / dur));
+        var eased = 1 - Math.pow(1 - t, 3);
+        var rad = Math.max(0, maxR * eased);
+        withFillClip(r, function (ctx) {
+          ctx.fillStyle = fillColor;
+          ctx.beginPath();
+          ctx.arc(originX, originY, rad, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        if (t < 1) {
+          r.fillRaf = requestAnimationFrame(frame);
+        } else {
+          solidFill(r, fillColor);
+          r.filling = false;
+          popBadge(r.group);
+          sparkleAt(r.badge[0], r.badge[1]);
+          updateProgress();
+          if (done) done();
+        }
+      }
+      r.fillRaf = requestAnimationFrame(frame);
+    }
+
+    function fillGroup(g, hex, instant, sourceRegion, origin) {
+      var members = groupMembers(g);
+      if (!members.length) return;
+      var fillColor = colorForGroup(g);
+      setActiveGroup(g);
+      members.forEach(function (r) {
+        r.autoFilled = true;
+      });
+      if (instant || reducedMotion) {
+        members.forEach(function (r) {
+          solidFill(r, fillColor);
+        });
+        popBadge(g);
+        members.forEach(function (r) { sparkleAt(r.badge[0], r.badge[1]); });
+        updateProgress();
+        return;
+      }
+      members.forEach(function (r) {
+        var o = (sourceRegion && r === sourceRegion && origin) ? origin : r.origin;
+        animateFill(r, o[0], o[1], false);
+      });
+    }
+
+    function fillRegion(id, hex, instant, origin) {
+      var r = byId(id) || byKey(id);
+      if (!r && typeof id === "number") {
+        fillGroup(id, hex, instant, null, origin);
+        return;
+      }
+      if (!r) return;
+      fillGroup(r.group, hex, instant, r, origin);
+    }
+
+    function popBadge(group) {
+      var nodes = document.querySelectorAll('.badge-node[data-group="' + group + '"]');
+      nodes.forEach(function (node) {
+        node.classList.remove("pop");
+        void node.offsetWidth;
+        node.classList.add("pop");
+      });
+    }
+
+    function sparkleAt(vx, vy) {
+      if (reducedMotion) return;
+      var rect = stage.getBoundingClientRect();
+      var sx = (vx / VIEW_W) * rect.width;
+      var sy = (vy / VIEW_H) * rect.height;
+      var colors = COLORS.map(function (c) { return c.hex; }).concat(["#ffe07a", "#fff"]);
+      for (var i = 0; i < 8; i++) {
+        var s = document.createElement("span");
+        s.className = "spark";
+        var ang = (Math.PI * 2 * i) / 8 + Math.random() * 0.3;
+        var dist = 22 + Math.random() * 28;
+        s.style.left = sx + "px";
+        s.style.top = sy + "px";
+        s.style.background = colors[i % colors.length];
+        s.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+        s.style.setProperty("--dy", Math.sin(ang) * dist + "px");
+        sparkleLayer.appendChild(s);
+        window.setTimeout(function (el) { el.remove(); }, 750, s);
+      }
+    }
+
+    function burstConfetti() {
+      confettiLayer.innerHTML = "";
+      if (reducedMotion) return;
+      var colors = COLORS.map(function (c) { return c.hex; }).concat(["#ffe07a", "#ffffff", "#ff9bb8"]);
+      var pieces = [];
+      for (var i = 0; i < 52; i++) {
+        var p = document.createElement("span");
+        p.className = "confetti-piece";
+        p.style.background = colors[i % colors.length];
+        p.style.width = (7 + (i % 5)) + "px";
+        p.style.height = (10 + (i % 6)) + "px";
+        p.style.borderRadius = i % 3 === 0 ? "50%" : "2px";
+        confettiLayer.appendChild(p);
+        pieces.push(p);
+      }
+      if (window.gsap) {
+        pieces.forEach(function (p, i) {
+          var dx = (Math.random() - 0.5) * 420;
+          var dy = -80 - Math.random() * 260;
+          var rot = (Math.random() - 0.5) * 720;
+          window.gsap.fromTo(p,
+            { opacity: 1, x: 0, y: 0, rotation: 0, scale: 0.6 },
+            { opacity: 0, x: dx, y: dy + 200, rotation: rot, scale: 1, duration: 1.15 + Math.random() * 0.5, ease: "power2.out", delay: i * 0.006 }
+          );
+        });
+      } else {
+        pieces.forEach(function (p, i) {
+          var dx = (Math.random() - 0.5) * 420;
+          var dy = -80 - Math.random() * 200;
+          p.animate(
+            [
+              { opacity: 1, transform: "translate(0,0) rotate(0deg)" },
+              { opacity: 0, transform: "translate(" + dx + "px," + (dy + 180) + "px) rotate(" + (Math.random() * 400) + "deg)" }
+            ],
+            { duration: 1200, delay: i * 6, easing: "ease-out", fill: "forwards" }
+          );
+        });
+      }
+    }
+
+    function showYay() {
+      yay.classList.remove("show");
+      void yay.offsetWidth;
+      yay.classList.add("show");
+    }
+
+    function celebrateAll() {
+      celebrating = true;
+      burstConfetti();
+      showYay();
+      playWiggle(true);
+      window.setTimeout(function () { celebrating = false; }, 1400);
+    }
+
+    function playWiggle(celebrate) {
+      var el = stage;
+      var rot = celebrate ? 12 : 8;
+      var hop = celebrate ? -28 : -18;
+      if (window.gsap) {
+        if (wiggleTween) wiggleTween.kill();
+        window.gsap.set(el, { transformOrigin: "50% 50%", rotation: 0, scaleX: 1, scaleY: 1, y: 0 });
+        wiggleTween = window.gsap.timeline({ defaults: { ease: "power2.out" } });
+        if (reducedMotion) {
+          wiggleTween.to(el, { scaleX: 1.03, scaleY: 1.03, duration: 0.16 })
+                     .to(el, { scaleX: 1, scaleY: 1, duration: 0.16 });
+        } else {
+          wiggleTween
+            .to(el, { rotation: -rot, scaleX: 1.1, scaleY: 0.88, y: hop * 0.45, duration: 0.11 })
+            .to(el, { rotation: rot, scaleX: 0.9, scaleY: 1.1, y: hop, duration: 0.13 })
+            .to(el, { rotation: -rot * 0.6, scaleX: 1.06, scaleY: 0.94, y: hop * 0.4, duration: 0.11 })
+            .to(el, { rotation: rot * 0.35, scaleX: 0.98, scaleY: 1.03, y: hop * 0.12, duration: 0.1 })
+            .to(el, { rotation: 0, scaleX: 1, scaleY: 1, y: 0, duration: 0.16 });
+        }
+        return;
+      }
+      if (el.animate) {
+        el.animate(
+          reducedMotion
+            ? [{ transform: "none" }, { transform: "scale(1.03)" }, { transform: "none" }]
+            : [
+                { transform: "none" },
+                { transform: "rotate(-8deg) scale(1.1, 0.88) translateY(-8px)" },
+                { transform: "rotate(8deg) scale(0.9, 1.1) translateY(-18px)" },
+                { transform: "rotate(-5deg) scale(1.06, 0.94) translateY(-6px)" },
+                { transform: "rotate(3deg) scale(0.98, 1.03) translateY(-2px)" },
+                { transform: "none" }
+              ],
+          { duration: reducedMotion ? 300 : 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+        );
+      } else {
+        el.classList.remove("css-wiggle");
+        void el.offsetWidth;
+        el.classList.add("css-wiggle");
+        setTimeout(function () { el.classList.remove("css-wiggle"); }, 700);
+      }
+    }
+
+    function setMode(next) {
+      mode = next === "brush" ? "brush" : "bucket";
+      brushBtn.setAttribute("aria-pressed", mode === "brush" ? "true" : "false");
+      bucketBtn.setAttribute("aria-pressed", mode === "bucket" ? "true" : "false");
+    }
+
+    function syncSwatchPressed() {
+      var buttons = swatchesEl.querySelectorAll(".swatch");
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-hex") === color ? "true" : "false");
+      }
+    }
+
+    function setActiveGroup(g) {
+      color = colorForGroup(g);
+      syncSwatchPressed();
+    }
+
+    function setColor(hex) {
+      for (var i = 0; i < COLORS.length; i++) {
+        if (COLORS[i].hex.toLowerCase() === String(hex).toLowerCase()) {
+          setActiveGroup(COLORS[i].group);
+          return;
+        }
+      }
+      color = hex;
+      syncSwatchPressed();
+    }
+
+    function paintBadgeDots() {
+      document.querySelectorAll(".badge-node").forEach(function (node) {
+        var g = Number(node.getAttribute("data-group"));
+        var dot = node.querySelector(".badge-dot");
+        if (dot) dot.setAttribute("fill", colorForGroup(g));
+      });
+    }
+
+    function buildSwatches() {
+      COLORS.forEach(function (c, index) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "swatch";
+        b.style.background = c.hex;
+        b.setAttribute("data-hex", c.hex);
+        b.setAttribute("data-group", String(c.group));
+        b.setAttribute("aria-label", "Number " + c.hint + ", " + c.name);
+        b.setAttribute("role", "option");
+        b.setAttribute("aria-pressed", index === 0 ? "true" : "false");
+        var num = document.createElement("span");
+        num.className = "swatch-num";
+        num.textContent = String(c.hint);
+        b.appendChild(num);
+        b.addEventListener("click", function () {
+          setActiveGroup(c.group);
+          fillGroup(c.group, null, false);
+        });
+        swatchesEl.appendChild(b);
+      });
+    }
+
+    function resetAll() {
+      regions.forEach(function (r) {
+        if (r.fillRaf) cancelAnimationFrame(r.fillRaf);
+        if (r.hardenRaf) cancelAnimationFrame(r.hardenRaf);
+        r.fillRaf = 0;
+        r.hardenRaf = 0;
+        r.ctx.save();
+        r.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        r.ctx.clearRect(0, 0, r.canvas.width, r.canvas.height);
+        r.ctx.restore();
+        r.filled = false;
+        r.autoFilled = false;
+        r.filling = false;
+        r.coverage = 0;
+        r.fillColor = null;
+      });
+      celebrated = false;
+      celebrating = false;
+      coloredCount = 0;
+      pointerId = null;
+      drawing = false;
+      strokeLive = false;
+      lockedRegion = null;
+      brushHasMid = false;
+      lastBrushT = 0;
+      lastBrushW = BRUSH_BASE;
+      yay.classList.remove("show");
+      confettiLayer.innerHTML = "";
+      sparkleLayer.innerHTML = "";
+      updateProgress();
+      setStatus(null, false);
+    }
+
+    function onPointerDown(e) {
+      if (pointerId !== null) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      var p = eventToLocal(e);
+      pointerId = e.pointerId;
+      drawing = true;
+      strokeLive = false;
+      downX = p.x;
+      downY = p.y;
+      lastX = p.x;
+      lastY = p.y;
+      downT = performance.now();
+      downRegion = hitRegion(p.x, p.y);
+      lockedRegion = mode === "brush" ? downRegion : null;
+      lastInside = !!downRegion;
+      maxMove = 0;
+      setStatus(downRegion, true);
+      if (stage.setPointerCapture) {
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (e.cancelable) e.preventDefault();
+    }
+
+    function pointerList(e) {
+      if (typeof e.getCoalescedEvents === "function") {
+        var coal = e.getCoalescedEvents();
+        if (coal && coal.length) return coal;
+      }
+      return [e];
+    }
+
+    function onPointerMove(e) {
+      if (pointerId === null || e.pointerId !== pointerId) {
+        var hover = eventToLocal(e);
+        setStatus(hitRegion(hover.x, hover.y), true);
+        return;
+      }
+      var list = pointerList(e);
+      for (var i = 0; i < list.length; i++) {
+        var ev = list[i];
+        var p = eventToLocal(ev);
+        var region = hitRegion(p.x, p.y);
+        var dist = Math.hypot(p.x - downX, p.y - downY);
+        if (dist > maxMove) maxMove = dist;
+        setStatus(lockedRegion || region, true);
+        if (mode === "brush" && drawing && lockedRegion && maxMove >= DRAW_MOVE) {
+          var w = adaptiveBrushWidth(ev, p.x, p.y);
+          if (!strokeLive) beginStroke(lockedRegion, lastX, lastY, w);
+          extendStroke(lockedRegion, lastX, lastY, p.x, p.y, w);
+          lastX = p.x;
+          lastY = p.y;
+          lastBrushT = ev.timeStamp || performance.now();
+          scheduleCoverage(true, lockedRegion);
+        }
+      }
+      if (e.cancelable) e.preventDefault();
+    }
+
+    function endPointer(e) {
+      if (pointerId === null || (e && e.pointerId !== pointerId)) return;
+      var p = e && e.clientX !== undefined ? eventToLocal(e) : { x: lastX, y: lastY };
+      var dt = performance.now() - downT;
+      var wasTap = maxMove < TAP_MOVE && dt < TAP_MS;
+      var regionNow = hitRegion(p.x, p.y);
+      var didDraw = mode === "brush" && lockedRegion && maxMove >= DRAW_MOVE;
+
+      if (wasTap && (downRegion || regionNow)) {
+        var tapRegion = downRegion || regionNow;
+        if (mode === "bucket") {
+          fillGroup(tapRegion.group, color, false, tapRegion, [p.x, p.y]);
+        } else {
+          playWiggle(false);
+        }
+      } else if (didDraw) {
+        finishStroke(lockedRegion, p.x, p.y, lastBrushW);
+        if (lockedRegion.hardenRaf) {
+          cancelAnimationFrame(lockedRegion.hardenRaf);
+          lockedRegion.hardenRaf = 0;
+        }
+        hardenClip(lockedRegion);
+        updateRegionCoverage(lockedRegion, true);
+        updateProgress();
+      }
+
+      drawing = false;
+      strokeLive = false;
+      pointerId = null;
+      lockedRegion = null;
+      brushHasMid = false;
+      lastBrushT = 0;
+      var keepHover = e && e.type !== "pointerleave" && e.type !== "pointercancel";
+      setStatus(regionNow, keepHover);
+    }
+
+    function onPointerUp(e) { endPointer(e); }
+
+    function onPointerLeave(e) {
+      if (pointerId === null) setStatus(null, false);
+    }
+
+    function resolveShape(idOrKey) {
+      return byKey(idOrKey) || byId(idOrKey);
+    }
+
+    function countPaintedExclusive(id) {
+      var r = resolveShape(id);
+      if (!r) return 0;
+      var size = COVERAGE_SIZE;
+      var sample = document.createElement("canvas");
+      sample.width = size;
+      sample.height = size;
+      var sctx = sample.getContext("2d", { willReadFrequently: true });
+      sctx.drawImage(r.canvas, 0, 0, size, size);
+      var data = sctx.getImageData(0, 0, size, size).data;
+      var painted = 0;
+      for (var i = 0; i < data.length; i += 4) {
+        if (r.maskData[i + 3] > 128 && data[i + 3] > 32) painted++;
+      }
+      return painted;
+    }
+
+    function countPaintedOnCanvas(id) {
+      var r = resolveShape(id);
+      if (!r) return 0;
+      var size = COVERAGE_SIZE;
+      var sample = document.createElement("canvas");
+      sample.width = size;
+      sample.height = size;
+      var sctx = sample.getContext("2d", { willReadFrequently: true });
+      sctx.drawImage(r.canvas, 0, 0, size, size);
+      var data = sctx.getImageData(0, 0, size, size).data;
+      var painted = 0;
+      for (var i = 3; i < data.length; i += 4) {
+        if (data[i] > 32) painted++;
+      }
+      return painted;
+    }
+
+    function countPaintedOutsideAll() {
+      var size = COVERAGE_SIZE;
+      var sample = document.createElement("canvas");
+      sample.width = size;
+      sample.height = size;
+      var sctx = sample.getContext("2d", { willReadFrequently: true });
+      var backToFront = regions.slice().sort(function (a, b) { return a.z - b.z; });
+      backToFront.forEach(function (r) { sctx.drawImage(r.canvas, 0, 0, size, size); });
+      var union = document.createElement("canvas");
+      union.width = size;
+      union.height = size;
+      var uctx = union.getContext("2d");
+      uctx.setTransform(size / VIEW_W, 0, 0, size / VIEW_H, 0, 0);
+      uctx.fillStyle = "#fff";
+      regions.forEach(function (r) { uctx.fill(r.path); });
+      // Dilate the union mask 1px so downsample antialiasing at outlines is not counted as spill.
+      uctx.setTransform(1, 0, 0, 1, 0, 0);
+      uctx.globalCompositeOperation = "source-over";
+      var raw = document.createElement("canvas");
+      raw.width = size; raw.height = size;
+      raw.getContext("2d").drawImage(union, 0, 0);
+      uctx.clearRect(0, 0, size, size);
+      for (var ox = -1; ox <= 1; ox++) {
+        for (var oy = -1; oy <= 1; oy++) {
+          uctx.drawImage(raw, ox, oy);
+        }
+      }
+      var paint = sctx.getImageData(0, 0, size, size).data;
+      var mask = uctx.getImageData(0, 0, size, size).data;
+      var outside = 0;
+      for (var i = 0; i < paint.length; i += 4) {
+        if (paint[i + 3] > 32 && mask[i + 3] <= 128) outside++;
+      }
+      return outside;
+    }
+
+    function countPaintedInGroup(g) {
+      var total = 0;
+      groupMembers(g).forEach(function (r) { total += countPaintedOnCanvas(r.key); });
+      return total;
+    }
+
+    function countPaintedExclusiveInGroup(g) {
+      var total = 0;
+      groupMembers(g).forEach(function (r) { total += countPaintedExclusive(r.key); });
+      return total;
+    }
+
+    function getGroupFillColor(g) {
+      var members = groupMembers(g);
+      var col = null;
+      for (var i = 0; i < members.length; i++) {
+        if (members[i].fillColor) {
+          if (col && members[i].fillColor !== col) return "mixed";
+          col = members[i].fillColor;
+        }
+      }
+      return col;
+    }
+
+    function drawTestStroke(id, points, hex) {
+      var r = resolveShape(id) || groupMembers(id)[0];
+      if (!r || !points || points.length < 1) return;
+      var prev = color;
+      color = colorForGroup(r.group);
+      beginStroke(r, points[0][0], points[0][1], BRUSH_BASE);
+      for (var i = 1; i < points.length; i++) {
+        extendStroke(r, points[i - 1][0], points[i - 1][1], points[i][0], points[i][1], BRUSH_BASE);
+      }
+      var lastPt = points[points.length - 1];
+      finishStroke(r, lastPt[0], lastPt[1], BRUSH_BASE);
+      if (r.hardenRaf) { cancelAnimationFrame(r.hardenRaf); r.hardenRaf = 0; }
+      hardenClip(r);
+      updateRegionCoverage(r, false);
+      updateProgress();
+      color = prev;
+    }
+
+    stage.addEventListener("pointerdown", onPointerDown);
+    stage.addEventListener("pointermove", onPointerMove);
+    stage.addEventListener("pointerup", onPointerUp);
+    stage.addEventListener("pointercancel", onPointerUp);
+    stage.addEventListener("pointerleave", onPointerLeave);
+    stage.addEventListener("lostpointercapture", function (e) {
+      if (e.pointerId === pointerId) endPointer(e);
+    });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("pointermove", function (e) {
+      if (pointerId !== null && e.pointerId === pointerId) onPointerMove(e);
+    });
+    stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+    brushBtn.addEventListener("click", function () { setMode("brush"); });
+    bucketBtn.addEventListener("click", function () { setMode("bucket"); });
+    wiggleBtn.addEventListener("click", function () { playWiggle(false); });
+    resetBtn.addEventListener("click", resetAll);
+
+    window.addEventListener("resize", function () {
+      resizeCanvases();
+    });
+
+    buildSwatches();
+    paintBadgeDots();
+    setupMasks();
+    resizeCanvases();
+    updateProgress();
+
+    window.__twinkle = {
+      VIEW: VIEW_W,
+      VIEW_W: VIEW_W,
+      VIEW_H: VIEW_H,
+      DESIGN: DESIGN,
+      GROUP_COUNT: GROUP_COUNT,
+      COLORS: COLORS,
+      colorForGroup: colorForGroup,
+      setActiveGroup: setActiveGroup,
+      setStatus: setStatus,
+      regions: regions.map(function (r) {
+        return { id: r.id, key: r.key, group: r.group, name: r.name, short: r.short, groupName: r.groupName, badge: r.badge, origin: r.origin, d: r.d };
+      }),
+      hitRegion: function (x, y) {
+        var r = hitRegion(x, y);
+        return r ? r.group : 0;
+      },
+      hitShape: function (x, y) {
+        var r = hitRegion(x, y);
+        return r ? r.key : null;
+      },
+      isInsideRegion: function (id, x, y) {
+        var r = hitRegion(x, y);
+        return !!(r && (r.group === id || r.key === id || r.id === id));
+      },
+      setMode: setMode,
+      getMode: function () { return mode; },
+      setColor: setColor,
+      getColor: function () { return color; },
+      fillRegion: fillRegion,
+      fillGroup: fillGroup,
+      getRegionFilled: function (id) { return isGroupFilled(id); },
+      getGroupFilled: function (g) { return isGroupFilled(g); },
+      getRegionCoverage: function (id) {
+        var members = groupMembers(id);
+        if (!members.length) {
+          var r = resolveShape(id);
+          return r ? r.coverage : 0;
+        }
+        return members.reduce(function (s, r) { return s + r.coverage; }, 0) / members.length;
+      },
+      getRegionFillColor: function (id) { return getGroupFillColor(id); },
+      getGroupFillColor: getGroupFillColor,
+      getColoredCount: function () { return coloredCount; },
+      didCelebrate: function () { return celebrated; },
+      isCelebrating: function () { return celebrating; },
+      playWiggle: playWiggle,
+      resetAll: resetAll,
+      countPaintedExclusive: countPaintedExclusive,
+      countPaintedOnCanvas: countPaintedOnCanvas,
+      countPaintedInGroup: countPaintedInGroup,
+      countPaintedExclusiveInGroup: countPaintedExclusiveInGroup,
+      countPaintedOutsideAll: countPaintedOutsideAll,
+      drawTestStroke: drawTestStroke,
+      getStage: function () { return stage; },
+      eventToLocal: eventToLocal
+    };
+  })();
+  </script>
+  <style>
+    @keyframes cssWiggle {
+      0% { transform: none; }
+      20% { transform: rotate(-8deg) scale(1.1, 0.88) translateY(-8px); }
+      40% { transform: rotate(8deg) scale(0.9, 1.1) translateY(-18px); }
+      60% { transform: rotate(-5deg) scale(1.06, 0.94) translateY(-6px); }
+      80% { transform: rotate(3deg) scale(0.98, 1.03) translateY(-2px); }
+      100% { transform: none; }
+    }
+    .stage.css-wiggle { animation: cssWiggle 0.62s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</body>
+</html>
