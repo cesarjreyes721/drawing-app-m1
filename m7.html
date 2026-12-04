@@ -194,12 +194,17 @@
       justify-content: center;
       position: relative;
       overflow: hidden;
+      container-type: size;
     }
 
+    /* The stage must always be an exact square: the SVG art uses a square viewBox and the
+       paint canvases are square, so any non-square box would stretch the color layers
+       against the line art. Size it from the shell's own width AND height (container units). */
     .stage {
       position: relative;
-      width: min(100%, 640px);
-      max-height: 100%;
+      width: min(100cqw, 100cqh, 640px);
+      height: min(100cqw, 100cqh, 640px);
+      flex: 0 0 auto;
       aspect-ratio: 1 / 1;
       touch-action: none;
       -webkit-user-select: none;
@@ -2455,10 +2460,28 @@
     window.addEventListener("pagehide", function () { returnToKidMode(); });
 
 
+    // Safety net: keep the stage an exact square even where container-query units are missing.
+    function keepStageSquare() {
+      stage.style.width = "";
+      stage.style.height = "";
+      var r = stage.getBoundingClientRect();
+      if (Math.abs(r.width - r.height) > 1) {
+        var shell = stage.parentNode;
+        var cs = window.getComputedStyle(shell);
+        var availW = shell.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        var availH = shell.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        var side = Math.max(60, Math.floor(Math.min(availW, availH, 640)));
+        stage.style.width = side + "px";
+        stage.style.height = side + "px";
+      }
+    }
+
     window.addEventListener("resize", function () {
+      keepStageSquare();
       resizeCanvases();
     });
 
+    keepStageSquare();
     buildSwatches();
     paintBadgeDots();
     setupMasks();
