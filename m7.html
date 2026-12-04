@@ -198,7 +198,8 @@
 
     .stage {
       position: relative;
-      width: min(100%, calc(100dvh - 270px), 640px);
+      width: min(100%, 640px);
+      max-height: 100%;
       aspect-ratio: 1 / 1;
       touch-action: none;
       -webkit-user-select: none;
@@ -234,7 +235,7 @@
       transform-origin: center;
       transition: transform 160ms ease;
     }
-    .badge-node.is-active { transform: scale(1.12); }
+    .badge-node.is-active .badge-inner { transform: scale(1.12); transform-box: fill-box; transform-origin: center; }
     .badge-node.is-active .badge-ring {
       stroke-width: 4.5;
       filter: url(#badgeHalo);
@@ -308,7 +309,7 @@
       opacity: 0;
     }
 
-    .badge-node.pop { animation: badgePop 0.5s cubic-bezier(0.22, 1.4, 0.36, 1); transform-box: fill-box; transform-origin: center; }
+    .badge-inner.pop { animation: badgePop 0.5s cubic-bezier(0.22, 1.4, 0.36, 1); transform-box: fill-box; transform-origin: center; }
 
     @keyframes badgePop {
       0% { transform: scale(1); }
@@ -442,7 +443,24 @@
       .stage-shell { padding: 8px; border-radius: 22px; }
       .toolbar { padding: 8px 10px 10px; gap: 8px; border-radius: 22px; }
       .btn { min-height: 46px; }
-      .stage { width: min(100%, calc(100dvh - 250px), 640px); }
+    }
+
+    /* iPhone SE / short phones (~375x667): shrink chrome so the square stage and toolbar both fit with no scroll. */
+    @media (max-height: 700px) {
+      body { padding-top: 6px; padding-bottom: 6px; }
+      .app { gap: 4px; }
+      .title-block p { display: none; }
+      .title-block h1 { font-size: 1.12rem; }
+      .pill { padding: 4px 8px; font-size: 0.7rem; }
+      .pill .dot { width: 7px; height: 7px; }
+      .coverage { min-width: 0; }
+      .coverage-bar { min-width: 40px; }
+      .stage-shell { padding: 4px; border-radius: 16px; }
+      .toolbar { padding: 6px 8px 6px; gap: 6px; border-radius: 16px; }
+      .btn { min-height: 40px; font-size: 0.85rem; border-radius: 12px; }
+      :root { --swatch-size: 36px; }
+      .swatches { padding: 2px 2px 0; gap: 3px; }
+      .grownup-lock { width: 24px; height: 24px; margin-top: 0; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -518,34 +536,88 @@
       font-family: "Segoe UI", "Avenir Next", system-ui, sans-serif;
     }
 
-    .gate-question {
-      font-size: 1.12rem;
-      font-weight: 600;
-      line-height: 1.35;
-      text-align: center;
-      margin: 0 0 16px;
-    }
-    .gate-choices {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .gate-choices button {
-      min-height: 56px;
-      padding: 10px 8px;
-      font-size: 1.2rem;
+    .gate-title {
+      font-size: 1.15rem;
       font-weight: 650;
-      font-family: inherit;
+      line-height: 1.25;
+      text-align: center;
+      margin: 0 0 8px;
+    }
+    .gate-hint {
+      font-size: 0.95rem;
+      color: #6a6874;
+      text-align: center;
+      margin: 0 0 18px;
+      line-height: 1.35;
+    }
+    .gate-hold-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .gate-hold {
+      position: relative;
+      width: 160px;
+      height: 160px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
       color: #2c2b33;
-      background: #ffffff;
-      border: 1px solid #c9c6be;
-      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .gate-choices button:focus-visible {
+    .gate-hold:focus {
+      outline: none;
+    }
+    .gate-hold:focus-visible,
+    .gate-close:focus-visible {
       outline: 2px solid #5a5878;
-      outline-offset: 2px;
+      outline-offset: 3px;
+    }
+    .gate-hold-ring {
+      position: absolute;
+      inset: 0;
+      width: 160px;
+      height: 160px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .gate-hold-track,
+    .gate-hold-progress {
+      fill: none;
+      stroke-width: 8;
+    }
+    .gate-hold-track { stroke: #e2e0da; }
+    .gate-hold-progress {
+      stroke: #5b6b8a;
+      stroke-linecap: round;
+      stroke-dasharray: 326.726;
+      stroke-dashoffset: 326.726;
+    }
+    .gate-hold-core {
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background: #fff;
+      border: 1px solid #c9c6be;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .gate-hold[aria-pressed="true"] .gate-hold-core {
+      background: #f4f3ef;
     }
     .gate-close,
     .settings-close,
@@ -558,13 +630,18 @@
     .gate-close {
       display: block;
       width: 100%;
-      margin-top: 14px;
+      margin-top: 8px;
       min-height: 44px;
       padding: 8px;
       border: 0;
       background: transparent;
       color: #5c5a66;
       font-size: 1rem;
+    }
+    .settings-confirm-actions #settingsResetNo {
+      background: #5b6b8a;
+      color: #fff;
+      border-color: #5b6b8a;
     }
 
     .settings-head {
@@ -852,95 +929,61 @@
 
           <g id="badges" pointer-events="none">
             <g class="badge-node" data-group="1" transform="translate(560 530)">
+              <g class="badge-inner">
               <circle r="26" fill="#fff" opacity="0.55" />
               <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
               <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">1</text>
               <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
+            
+              </g></g>
             <g class="badge-node" data-group="2" transform="translate(320 500)">
+              <g class="badge-inner">
               <circle r="26" fill="#fff" opacity="0.55" />
               <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
               <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">2</text>
               <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
+            
+              </g></g>
             <g class="badge-node" data-group="3" transform="translate(250 150)">
+              <g class="badge-inner">
               <circle r="26" fill="#fff" opacity="0.55" />
               <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
               <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">3</text>
               <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
+            
+              </g></g>
             <g class="badge-node" data-group="4" transform="translate(365 73)">
+              <g class="badge-inner">
               <circle r="26" fill="#fff" opacity="0.55" />
               <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
               <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">4</text>
               <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
-            <g class="badge-node" data-group="4" transform="translate(420 95)">
-              <circle r="26" fill="#fff" opacity="0.55" />
-              <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
-              <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">4</text>
-              <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
-            <g class="badge-node" data-group="4" transform="translate(477 193)">
-              <circle r="26" fill="#fff" opacity="0.55" />
-              <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
-              <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">4</text>
-              <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
-            <g class="badge-node" data-group="4" transform="translate(469 303)">
-              <circle r="26" fill="#fff" opacity="0.55" />
-              <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
-              <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">4</text>
-              <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
-            <g class="badge-node" data-group="4" transform="translate(451 370)">
-              <circle r="26" fill="#fff" opacity="0.55" />
-              <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
-              <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">4</text>
-              <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
+            
+              </g></g>
             <g class="badge-node" data-group="5" transform="translate(289 620)">
+              <g class="badge-inner">
               <circle r="26" fill="#fff" opacity="0.55" />
               <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
               <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">5</text>
               <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
-            <g class="badge-node" data-group="5" transform="translate(468 640)">
-              <circle r="26" fill="#fff" opacity="0.55" />
-              <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
-              <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">5</text>
-              <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
+            
+              </g></g>
             <g class="badge-node" data-group="6" transform="translate(241 440)">
+              <g class="badge-inner">
               <circle r="26" fill="#fff" opacity="0.55" />
               <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
               <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">6</text>
               <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
-            <g class="badge-node" data-group="6" transform="translate(371 455)">
-              <circle r="26" fill="#fff" opacity="0.55" />
-              <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
-              <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">6</text>
-              <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
-            <g class="badge-node" data-group="7" transform="translate(476 509)">
+            
+              </g></g>
+            <g class="badge-node" data-group="7" transform="translate(447 205)">
+              <g class="badge-inner">
               <circle r="26" fill="#fff" opacity="0.55" />
               <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
               <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">7</text>
               <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
-            <g class="badge-node" data-group="7" transform="translate(436 397)">
-              <circle r="26" fill="#fff" opacity="0.55" />
-              <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
-              <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">7</text>
-              <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
-            <g class="badge-node" data-group="7" transform="translate(495 464)">
-              <circle r="26" fill="#fff" opacity="0.55" />
-              <circle class="badge-ring" r="20" fill="#fff" stroke="#2b2a4a" stroke-width="3.5" filter="url(#badgeHalo)" />
-              <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, Trebuchet MS, sans-serif" font-size="22" font-weight="700" fill="#2b2a4a">7</text>
-              <circle class="badge-dot" cx="16" cy="-16" r="7.5" fill="#ccc" stroke="#ffffff" stroke-width="2.5" />
-            </g>
+            
+              </g></g>
           </g>
         </svg>
 
@@ -966,9 +1009,18 @@
   </div>
 
   <div class="parent-overlay" id="parentOverlay" hidden>
-    <div class="parent-gate" id="parentGate" role="dialog" aria-modal="true" aria-labelledby="gateQuestion" hidden>
-      <p class="gate-question" id="gateQuestion"></p>
-      <div class="gate-choices" id="gateChoices"></div>
+    <div class="parent-gate" id="parentGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden>
+      <div class="gate-hold-wrap" id="gateHoldWrap">
+        <p class="gate-title" id="gateTitle">Grown-ups</p>
+        <p class="gate-hint" id="gateHint">Ask a grown-up to hold the button below for 5 seconds.</p>
+        <button type="button" class="gate-hold" id="gateHold" aria-label="Hold for 5 seconds to unlock grown-up settings">
+          <svg class="gate-hold-ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="gate-hold-track" cx="60" cy="60" r="52"></circle>
+            <circle class="gate-hold-progress" id="gateHoldBar" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <span class="gate-hold-core"><span class="gate-hold-label">Hold</span></span>
+        </button>
+      </div>
       <button type="button" class="gate-close" id="gateClose">Close</button>
     </div>
     <div class="parent-settings" id="parentSettings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
@@ -984,7 +1036,7 @@
         <button type="button" class="settings-btn" id="settingsReset">Reset drawing</button>
       </div>
       <div class="settings-confirm" id="settingsConfirm" hidden>
-        <p>Reset this drawing? All coloring will be cleared.</p>
+        <p>Reset this drawing? All coloring on the picture will be cleared. This cannot be undone.</p>
         <div class="settings-confirm-actions">
           <button type="button" id="settingsResetNo">Cancel</button>
           <button type="button" id="settingsResetYes">Reset</button>
@@ -1001,7 +1053,7 @@
       </div>
       <section class="settings-purchases" id="settingsPurchases" aria-disabled="true">
         <h3>Purchases</h3>
-        <p>Coming later — nothing can be bought here</p>
+        <p>Grown-ups unlock more drawings later. Coming later — nothing can be bought here.</p>
       </section>
     </div>
   </div>
@@ -1610,9 +1662,10 @@
     function popBadge(group) {
       var nodes = document.querySelectorAll('.badge-node[data-group="' + group + '"]');
       nodes.forEach(function (node) {
-        node.classList.remove("pop");
-        void node.offsetWidth;
-        node.classList.add("pop");
+        var inner = node.querySelector(".badge-inner") || node;
+        inner.classList.remove("pop");
+        void inner.offsetWidth;
+        inner.classList.add("pop");
       });
     }
 
@@ -1883,6 +1936,17 @@
       return true;
     }
 
+    var SOUND_KEY = "twinkle-sound-on";
+
+    function loadSoundPref() {
+      try {
+        var v = window.localStorage.getItem(SOUND_KEY);
+        if (v === "0") return false;
+        if (v === "1") return true;
+      } catch (err) {}
+      return true;
+    }
+
     function setSoundOn(on) {
       soundOn = !!on;
       if (soundToggleEl) {
@@ -1893,70 +1957,45 @@
           ? "Soft sounds when you color and finish."
           : "Sound is off.";
       }
+      try { window.localStorage.setItem(SOUND_KEY, soundOn ? "1" : "0"); } catch (err) {}
+      if (!soundOn && window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (err) {}
+      }
     }
 
-    /* Self-contained parental gate. Swap request() later for hold-to-unlock. */
+    function speakAskGrownup() {
+      if (!soundOn) return false;
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance("Ask a grown-up");
+        u.rate = 0.95;
+        u.volume = 1;
+        window.speechSynthesis.speak(u);
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    /* Self-contained parental gate. A 5-second press-and-hold is the only path. */
     function createParentalGate(opts) {
       opts = opts || {};
-      var cooldownMs = opts.cooldownMs != null ? opts.cooldownMs : 12000;
-      var choiceCount = opts.choiceCount != null ? opts.choiceCount : 5;
+      var holdMs = opts.holdMs != null ? opts.holdMs : 5000;
+      var RING = 2 * Math.PI * 52;
       var overlay = opts.overlay;
       var gateEl = opts.gateEl;
-      var questionEl = opts.questionEl;
-      var choicesEl = opts.choicesEl;
       var closeBtn = opts.closeBtn;
+      var holdBtn = opts.holdBtn;
+      var holdBar = opts.holdBar;
       var appEl = opts.appEl;
-      var cooldownUntil = 0;
-      var challenge = null;
       var onSuccess = null;
       var open = false;
-
-      function randInt(min, max) {
-        return min + Math.floor(Math.random() * (max - min + 1));
-      }
-
-      function shuffle(list) {
-        var a = list.slice();
-        for (var i = a.length - 1; i > 0; i--) {
-          var j = Math.floor(Math.random() * (i + 1));
-          var tmp = a[i];
-          a[i] = a[j];
-          a[j] = tmp;
-        }
-        return a;
-      }
-
-      function makeChallenge() {
-        var a, b, product;
-        do {
-          a = randInt(6, 12);
-          b = randInt(4, 9);
-          product = a * b;
-        } while (product < 16 || product > 99);
-        var choices = [product];
-        var candidates = [
-          product + a, product - a, product + b, product - b,
-          product + 1, product - 1, product + 2, product - 2,
-          (a + 1) * b, a * (b + 1), (a - 1) * b, a * Math.max(2, b - 1),
-          product + 10, product - 10, product + 6, product - 6, product + 8
-        ];
-        var c, i;
-        for (i = 0; i < candidates.length && choices.length < choiceCount; i++) {
-          c = candidates[i];
-          if (c >= 10 && c <= 99 && choices.indexOf(c) === -1) choices.push(c);
-        }
-        while (choices.length < choiceCount) {
-          c = randInt(10, 99);
-          if (choices.indexOf(c) === -1) choices.push(c);
-        }
-        return {
-          a: a,
-          b: b,
-          product: product,
-          prompt: "Grown-ups: what is " + a + " \u00d7 " + b + "?",
-          choices: shuffle(choices)
-        };
-      }
+      var holdStart = 0;
+      var holdTimer = 0;
+      var holdPointer = null;
+      var lastSpoke = false;
+      var progress = 0;
 
       function setAppInert(on) {
         if (!appEl) return;
@@ -1964,81 +2003,136 @@
         else appEl.removeAttribute("inert");
       }
 
+      function setRing(pct) {
+        progress = Math.max(0, Math.min(100, pct));
+        if (holdBar) {
+          holdBar.style.strokeDasharray = String(RING);
+          holdBar.style.strokeDashoffset = String(RING * (1 - progress / 100));
+        }
+      }
+
+      function resetHold() {
+        holdStart = 0;
+        holdPointer = null;
+        if (holdTimer) {
+          cancelAnimationFrame(holdTimer);
+          holdTimer = 0;
+        }
+        setRing(0);
+        if (holdBtn) holdBtn.setAttribute("aria-pressed", "false");
+      }
+
       function hideGate() {
         open = false;
-        challenge = null;
         onSuccess = null;
+        resetHold();
+        if (window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); } catch (err) {}
+        }
         if (gateEl) gateEl.hidden = true;
         if (overlay) overlay.hidden = true;
         setAppInert(false);
-        if (choicesEl) choicesEl.innerHTML = "";
       }
 
-      function failQuietly() {
+      function dismiss() {
         hideGate();
-        cooldownUntil = Date.now() + cooldownMs;
       }
 
-      function render() {
-        if (!challenge) return;
-        questionEl.textContent = challenge.prompt;
-        choicesEl.innerHTML = "";
-        challenge.choices.forEach(function (value) {
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.textContent = String(value);
-          btn.setAttribute("data-value", String(value));
-          btn.addEventListener("click", function () {
-            pick(value);
-          });
-          choicesEl.appendChild(btn);
-        });
-      }
-
-      function pick(value) {
-        if (!open || !challenge) return;
-        if (Number(value) === challenge.product) {
+      function tickHold(now) {
+        if (!holdStart) return;
+        var elapsed = now - holdStart;
+        setRing((elapsed / holdMs) * 100);
+        if (elapsed >= holdMs) {
           var cb = onSuccess;
+          resetHold();
           hideGate();
           if (cb) cb();
-        } else {
-          failQuietly();
+          return;
         }
+        holdTimer = requestAnimationFrame(tickHold);
+      }
+
+      function beginHold(pointerId) {
+        if (!open) return;
+        holdPointer = pointerId;
+        holdStart = performance.now();
+        if (holdBtn) holdBtn.setAttribute("aria-pressed", "true");
+        if (holdTimer) cancelAnimationFrame(holdTimer);
+        holdTimer = requestAnimationFrame(tickHold);
+      }
+
+      function endHold(pointerId) {
+        if (holdPointer == null) return;
+        if (pointerId != null && pointerId !== holdPointer) return;
+        var captured = holdPointer;
+        resetHold();
+        if (holdBtn && holdBtn.releasePointerCapture) {
+          try { holdBtn.releasePointerCapture(captured); } catch (err) {}
+        }
+      }
+
+      function isInsideHold(e) {
+        if (!holdBtn) return false;
+        var r = holdBtn.getBoundingClientRect();
+        return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
       }
 
       function request(cb) {
         if (open) return false;
-        if (Date.now() < cooldownUntil) return false;
         onSuccess = typeof cb === "function" ? cb : null;
-        challenge = makeChallenge();
         open = true;
+        resetHold();
         if (overlay) overlay.hidden = false;
         if (gateEl) gateEl.hidden = false;
         setAppInert(true);
-        render();
-        if (questionEl && questionEl.focus) {
-          try { questionEl.focus(); } catch (err) {}
+        lastSpoke = speakAskGrownup();
+        if (holdBtn && holdBtn.focus) {
+          try { holdBtn.focus(); } catch (err) {}
         }
         return true;
       }
 
       if (closeBtn) {
-        closeBtn.addEventListener("click", function () { failQuietly(); });
+        closeBtn.addEventListener("click", function () { dismiss(); });
+      }
+      if (holdBtn) {
+        holdBtn.addEventListener("pointerdown", function (e) {
+          if (e.button !== undefined && e.button !== 0) return;
+          if (holdBtn.setPointerCapture) {
+            try { holdBtn.setPointerCapture(e.pointerId); } catch (err) {}
+          }
+          beginHold(e.pointerId);
+          if (e.cancelable) e.preventDefault();
+        });
+        holdBtn.addEventListener("pointermove", function (e) {
+          if (holdPointer == null || e.pointerId !== holdPointer) return;
+          if (!isInsideHold(e)) endHold(e.pointerId);
+        });
+        holdBtn.addEventListener("pointerup", function (e) { endHold(e.pointerId); });
+        holdBtn.addEventListener("pointercancel", function (e) { endHold(e.pointerId); });
+        holdBtn.addEventListener("pointerleave", function (e) { endHold(e.pointerId); });
+        holdBtn.addEventListener("lostpointercapture", function (e) { endHold(e.pointerId); });
+        holdBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
       }
       if (overlay) {
         overlay.addEventListener("click", function (e) {
-          if (e.target === overlay && open) failQuietly();
+          if (e.target === overlay && open) dismiss();
         });
       }
+      document.addEventListener("keydown", function (e) {
+        if (!open) return;
+        if (e.key === "Escape") dismiss();
+      });
 
       return {
         request: request,
-        dismiss: failQuietly,
+        dismiss: dismiss,
         isOpen: function () { return open; },
-        isCooling: function () { return Date.now() < cooldownUntil; },
-        cooldownRemaining: function () { return Math.max(0, cooldownUntil - Date.now()); },
-        getChallenge: function () { return challenge ? { a: challenge.a, b: challenge.b, product: challenge.product, prompt: challenge.prompt, choices: challenge.choices.slice() } : null; },
-        pick: pick
+        beginHold: beginHold,
+        endHold: endHold,
+        holdMs: holdMs,
+        getHoldProgress: function () { return progress; },
+        lastSpoke: function () { return lastSpoke; }
       };
     }
 
@@ -2078,14 +2172,18 @@
       return !!(parentSettingsEl && !parentSettingsEl.hidden);
     }
 
+    function returnToKidMode() {
+      if (parentalGate && parentalGate.isOpen()) parentalGate.dismiss();
+      if (isSettingsOpen()) closeSettings();
+    }
+
     var parentalGate = createParentalGate({
-      cooldownMs: 12000,
-      choiceCount: 5,
+      holdMs: 5000,
       overlay: parentOverlay,
       gateEl: parentGateEl,
-      questionEl: document.getElementById("gateQuestion"),
-      choicesEl: document.getElementById("gateChoices"),
       closeBtn: document.getElementById("gateClose"),
+      holdBtn: document.getElementById("gateHold"),
+      holdBar: document.getElementById("gateHoldBar"),
       appEl: appEl
     });
 
@@ -2349,7 +2447,13 @@
     parentOverlay.addEventListener("click", function (e) {
       if (e.target === parentOverlay && isSettingsOpen()) closeSettings();
     });
-    setSoundOn(true);
+    setSoundOn(loadSoundPref());
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) returnToKidMode();
+    });
+    window.addEventListener("pagehide", function () { returnToKidMode(); });
+
 
     window.addEventListener("resize", function () {
       resizeCanvases();
